@@ -179,8 +179,11 @@ function buildAppLayout() {
   document.querySelectorAll('body > .row').forEach(r => { if (!r.children.length) r.remove(); });
 
   // 아래 고정 영역 높이만큼 위 내용이 가려지지 않게
-  const setDockH = () => document.documentElement.style.setProperty('--dock-h', dock.offsetHeight + 'px');
-  new ResizeObserver(setDockH).observe(dock);
+  // 아래 여백(내비게이션 바)은 앱이 켜진 뒤에 들어와서, 여백까지 포함한 크기(border-box)를 봐야 해요
+  const setDockH = () => document.documentElement.style.setProperty('--dock-h', dock.getBoundingClientRect().height + 'px');
+  new ResizeObserver(setDockH).observe(dock, { box: 'border-box' });
+  window.addEventListener('resize', setDockH);
+  new MutationObserver(setDockH).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
   setDockH();
 
   // ---------------- 탭 바꾸기 ----------------

@@ -154,10 +154,18 @@ function setupAppExtras(Cap) {
   // 화면이 꺼지거나 앱이 뒤로 가면 안드로이드가 영상을 멈출 때가 있어서, 내가 멈춘 게 아니면 다시 틀어요
   let userPaused = false;
   video.addEventListener('play', () => { userPaused = false; });
+  // 폰은 앱이 뒤로 가기 "직전"에 먼저 영상을 멈추기도 해서, 멈춘 뒤 잠깐 동안 화면이 숨겨지면 다시 틀어요
+  let systemPausedAt = 0;
+  function tryResume() {
+    if (document.hidden && pos >= 0 && video.paused && !video.ended && !userPaused) video.play().catch(() => {});
+  }
   video.addEventListener('pause', () => {
-    if (document.hidden && pos >= 0 && !video.ended && !userPaused) {
-      setTimeout(() => { if (pos >= 0 && video.paused && !userPaused) video.play().catch(() => {}); }, 300);
-    }
+    if (pos < 0 || video.ended || userPaused) return;
+    systemPausedAt = Date.now();
+    [300, 1000, 2500].forEach(ms => setTimeout(tryResume, ms));
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && Date.now() - systemPausedAt < 3000) tryResume();
   });
   // 앞에서 직접 누른 일시정지는 그대로 둬요
   document.getElementById('btnPlay').addEventListener('click', () => { if (!video.paused) userPaused = true; }, true);
